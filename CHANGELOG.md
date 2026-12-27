@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Questie's grey ! icons (trivial, low-level quests, and quests you can't take yet) now get the teal gradient too for non-vanilla quests. The top stays grey, so they still stand apart from the yellow ones. Requested by Franknol.
 - New public `ForeverQuestTintAPI` for other addons that draw their own quest icons: whether a quest is marked, whether the map icon tint is on, and the gradient's colour and shape. Requested by Ikirou for Forever Zone Map.
 
 ## 0.7.9

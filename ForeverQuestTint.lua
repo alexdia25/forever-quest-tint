@@ -986,15 +986,15 @@ end
 -- Questie (addon): its quest icons on the world map and minimap. Each is a pooled frame named QuestieFrame<n>,
 -- holding its quest in data.Id. Questie colours an icon's texture through SetVertexColor, a wrapper of its own that
 -- remembers the colour it asked for in texture.r/g/b/a and reuses it when it fades icons. For a marked quest the
--- yellow ! (available) and ? (ready to turn in) get a gradient like the quest window's: over Questie's own icon, a
+-- yellow ! (available), grey ! (low level, or not available yet) and ? (ready to turn in) get a gradient like the quest window's: over Questie's own icon, a
 -- desaturated copy of it in the vivid tint, solid over the lower part and fading out quickly above it, so the icon is
--- teal below and its own clean yellow above (a long, even blend left a muddy olive middle, yellow and teal mixing). Questie's icon itself is never changed; the copy follows its alpha (minimap
--- fading) and hides while Questie shows anything but plain white (its hover highlight). Questie's grey, blue, event
+-- teal below and its own clean yellow (or grey) above (a long, even blend left a muddy olive middle, yellow and teal mixing). Questie's icon itself is never changed; the copy follows its alpha (minimap
+-- fading) and hides while Questie shows anything but plain white (its hover highlight). Questie's blue, event
 -- and PvP icons are left alone. Questie's frames and modules are its internals, so each is checked before use.
-local QUESTIE_ICON_TYPES = { "ICON_TYPE_AVAILABLE", "ICON_TYPE_COMPLETE" }
+local QUESTIE_ICON_TYPES = { "ICON_TYPE_AVAILABLE", "ICON_TYPE_AVAILABLE_GRAY", "ICON_TYPE_COMPLETE" }
 local QUESTIE_BRIGHTNESS = 1.15 -- the desaturated yellow is darker than the icon; lift the tint a little
 local QUESTIE_SOLID = 0.45      -- the copy is solid over the bottom 45% of the icon...
-local QUESTIE_FADE = 0.75       -- ...fading out by 75% of the way up; Questie's own yellow above
+local QUESTIE_FADE = 0.75       -- ...fading out by 75% of the way up; Questie's own colour above
 local questieFrames = {}
 
 local function QuestieTintable(frame)
@@ -1128,7 +1128,7 @@ end
 
 -- The game's own world map pins (Forever's map, like retail's), for players without Questie: quest givers
 -- (QuestOfferPinTemplate: pin.Texture, the yellow ! is the QuestNormal atlas, quest in pin.questID; trivial quests
--- are drawn at half alpha and left alone, like Questie's grey !) and quests (QuestPinTemplate, a POI button:
+-- are drawn at half alpha and left alone) and quests (QuestPinTemplate, a POI button:
 -- pin.Display.Icon, the plain turn-in ? is UI-QuestIcon-TurnIn-Normal, quest from pin:GetQuestID()). The same
 -- gradient as Questie's icons, on the plain yellow icons only; campaign, daily, legendary and other special icons are
 -- left alone. Pins are pooled, so each is hooked to look again whenever the map reuses it.
