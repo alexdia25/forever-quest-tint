@@ -1162,7 +1162,48 @@ function MapPins.Apply(pin, kind)
         info.topTexCoord, info.bottomTexCoord, height, 1, layer, math.min((sublevel or 0) + 1, 7))
 end
 
+-- Forever Quest Pins (addon): its own quest-giver markers, plain Buttons on the map canvas (not the game's pin
+-- templates), each with .questID (the first quest; .quests lists every quest of a stacked pin), the icon in .Texture
+-- and .icon naming the art ("atlas:QuestNormal" for the plain yellow !). It doesn't tell anyone when it repaints, so
+-- the canvas is looked over while the map is open. Its own gradient (the "highlight new quests" option) is left alone.
+function MapPins.ApplyFQP(pin)
+    local tex = pin.Texture
+    if not (tex and tex.GetAtlas) then return end
+    local show = false
+    if ns.cfg.questieTint and pin.icon == "atlas:QuestNormal" and tex:GetAtlas() == "QuestNormal"
+        and not (pin.ForeverSolid and pin.ForeverSolid:IsShown()) then
+        if type(pin.quests) == "table" then
+            for _, q in ipairs(pin.quests) do
+                if IsMarked(q.id) then show = true break end
+            end
+        else
+            show = IsMarked(pin.questID)
+        end
+    end
+    local info = show and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("QuestNormal")
+    if not info then
+        ApplyIconGradient(pin, tex, false)
+        return
+    end
+    local layer, sublevel = tex:GetDrawLayer()
+    local height = tex:GetHeight()
+    if not height or height <= 0 then height = pin:GetHeight() end
+    ApplyIconGradient(pin, tex, true, info.file or info.filename, info.leftTexCoord, info.rightTexCoord,
+        info.topTexCoord, info.bottomTexCoord, height, 1, layer, math.min((sublevel or 0) + 1, 7))
+end
+
+function MapPins.RefreshFQP()
+    local map = _G.WorldMapFrame
+    if not (_G.ForeverQuestPinsMapPinMixin and map and map.GetCanvas) then return end
+    local canvas = map:GetCanvas()
+    if not canvas then return end
+    for _, child in ipairs({ canvas:GetChildren() }) do
+        if child.questID and child.Texture and child.icon then MapPins.ApplyFQP(child) end
+    end
+end
+
 function MapPins.Refresh()
+    MapPins.RefreshFQP()
     local map = _G.WorldMapFrame
     if not (map and map.EnumeratePinsByTemplate) then return end
     for template, kind in pairs(MapPins.icons) do
@@ -1185,6 +1226,14 @@ function MapPins.Hook()
     MapPins.hooked = true
     local function soon() C_Timer.After(0, MapPins.Refresh) end
     map:HookScript("OnShow", soon)
+    -- Forever Quest Pins repaints on its own schedule: look again while the map is open (OnUpdate only runs shown).
+    local keeper, elapsed = CreateFrame("Frame", nil, map), 0
+    keeper:SetScript("OnUpdate", function(_, dt)
+        elapsed = elapsed + dt
+        if elapsed < 0.25 then return end
+        elapsed = 0
+        MapPins.RefreshFQP()
+    end)
     for _, method in ipairs({ "OnMapChanged", "RefreshAllDataProviders" }) do
         if type(map[method]) == "function" then hooksecurefunc(map, method, soon) end
     end
@@ -1974,6 +2023,87 @@ function Ell.Refresh()
     end
 end
 
+-- Enhanced Quest Tracker (addon): replaces the game's tracker with EnhancedQuestTrackerFrame, whose rows are pooled
+-- buttons in .content, each holding its quest in .questID and its title in .text. Every redraw rebuilds the rows and
+-- then sizes .content, so that SetSize is the moment to mark the visible titles and add the logo. Its internals are
+-- checked before use. Kept in one table (the file is near Lua's limit of 200 locals in one scope).
+local EQT = { hooked = false }
+ns.EQT = EQT
+
+function EQT.Refresh()
+    local frame = _G.EnhancedQuestTrackerFrame
+    local content = frame and frame.content
+    if not (content and content.GetChildren) then return end
+    for _, row in ipairs({ content:GetChildren() }) do
+        local fs = row.text
+        if fs and fs.GetText and row:IsShown() then
+            local marked = type(row.questID) == "number" and IsMarked(row.questID) or false
+            fs.fqtRemarking = true
+            ApplyMarker(fs, marked)
+            fs.fqtRemarking = nil
+            UpdateTrackerLogo(row, marked)
+        end
+    end
+end
+
+function EQT.Hook()
+    local frame = _G.EnhancedQuestTrackerFrame
+    local content = frame and frame.content
+    if EQT.hooked or not (content and type(content.SetSize) == "function") then return end
+    EQT.hooked = true
+    hooksecurefunc(content, "SetSize", EQT.Refresh)
+    EQT.Refresh()
+end
+
+-- Daylight UI (addon): its quest tracker (DaylightUI_Quests) draws its own rows, and its plugin API (API.md) calls a
+-- painter after each of them: DaylightUI.API.For(name).Paint("questrow", fn), with parts.title (the title text) and
+-- info.questID. Rows are remembered so a settings change can re-mark them. Kept in one table (200 locals limit).
+local DLight = { hooked = false, rows = setmetatable({}, { __mode = "k" }) }
+ns.DLight = DLight
+
+function DLight.Mark(row, seen)
+    local fs, id = seen.title, seen.questID
+    local marked = type(id) == "number" and IsMarked(id) or false
+    fs.fqtRemarking = true
+    ApplyMarker(fs, marked)
+    -- Daylight UI sized the row before the marker was added: one that wraps the title onto another line would run into
+    -- the objectives below, so that title is left plain (the logo still marks it).
+    if fs.fqtMarked and fs.fqtBase and fs.fqtMarked ~= fs.fqtBase and fs.GetStringHeight then
+        local height = fs:GetStringHeight()
+        fs:SetText(fs.fqtBase)
+        if height <= fs:GetStringHeight() + 0.5 then
+            fs:SetText(fs.fqtMarked)
+        else
+            fs.fqtMarked = fs.fqtBase
+        end
+    end
+    fs.fqtRemarking = nil
+    UpdateTrackerLogo(row, marked)
+end
+
+function DLight.Paint(row, parts, info)
+    local title = parts and parts.title
+    if not (title and title.GetText and title.SetText) then return end
+    local seen = DLight.rows[row] or {}
+    seen.title, seen.questID = title, info and info.questID
+    DLight.rows[row] = seen
+    DLight.Mark(row, seen)
+end
+
+function DLight.Refresh()
+    for row, seen in pairs(DLight.rows) do
+        if row:IsShown() then DLight.Mark(row, seen) end
+    end
+end
+
+function DLight.Hook()
+    local api = type(_G.DaylightUI) == "table" and _G.DaylightUI.API
+    if DLight.hooked or not (type(api) == "table" and type(api.For) == "function") then return end
+    local ok, me = pcall(api.For, "ForeverQuestTint")
+    if not (ok and type(me) == "table" and type(me.Paint) == "function") then return end
+    DLight.hooked = pcall(me.Paint, "questrow", DLight.Paint)
+end
+
 -- Debugging aid for Questie's icons (/fqt questie [questID]): what each icon of a quest looks like to this addon.
 function Ell.QuestieReport(questID)
     local n = 0
@@ -2323,6 +2453,8 @@ loader:SetScript("OnEvent", function(_, event, name)
     HookStoryline()
     MapPins.Hook()
     Ell.Hook()
+    EQT.Hook()
+    DLight.Hook()
     PW.Hook()
     DJ.Hook()
     CQL.Hook()
@@ -2337,6 +2469,8 @@ HookQuestie()
 HookStoryline()
 MapPins.Hook()
 Ell.Hook()
+EQT.Hook()
+DLight.Hook()
 PW.Hook()
 DJ.Hook()
 CQL.Hook()
@@ -2365,6 +2499,10 @@ function ns.Reapply()
     RefreshLogList()
     RefreshTracker()
     Ell.Refresh()
+    EQT.Hook()
+    EQT.Refresh()
+    DLight.Hook()
+    DLight.Refresh()
     PW.Hook()
     PW.Refresh()
     DJ.Hook()

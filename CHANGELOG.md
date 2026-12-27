@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.9
+- Beta support for Enhanced Quest Tracker, Forever Quest Pins and Daylight UI. Please report anything that looks off.
+- Works with Enhanced Quest Tracker: non-vanilla quest titles in its tracker get the name marker, and the optional logo beside the title (marked again whenever it redraws). The addon now loads after it.
+- Works with Forever Quest Pins: its yellow ! quest-giver markers on the world map get the teal gradient for non-vanilla quests (the same "map icon tint" option). Its own highlight option, if on, is left to draw alone. The addon now loads after it.
+- Works with Daylight UI's quest tracker: non-vanilla quest titles get the name marker, and the optional logo beside the title. A marker that would wrap a title onto another line is left off (the logo still shows). The addon now loads after it.
+
 ## 0.7.8
 - Fixes for the quest log with EllesmereUI's skin: the teal now ends on the line above Rewards, runs down to the buttons on quests with no rewards, and no longer stops in the middle of a long quest's text.
 
