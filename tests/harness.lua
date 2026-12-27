@@ -781,5 +781,26 @@ check(elite.text:find("|T") ~= nil, "Forever tracker: a tagged non-vanilla title
 check(not dungeon.text:find("|T"), "Forever tracker: a tagged vanilla title (Dungeon) stays plain")
 check(odd.text:find("|T") ~= nil, "Forever tracker: a title that itself ends in brackets still matches")
 
+-- 20) The public API for other addons: follows the preview, the options and the tint colour as they are now.
+do
+    local api = ForeverQuestTintAPI
+    check(api.version == 1 and api.IsMarked(999999) == true and api.IsMarked(7) == false, "API: IsMarked follows the vanilla list")
+    check(api.IsMarked(nil) == false and api.IsMarked("999999") == false and api.IsMarked(0) == false, "API: IsMarked is false for anything but a quest ID")
+    ns.preview = "on"
+    check(api.IsMarked(7) == true, "API: IsMarked follows the preview")
+    ns.preview = "auto"
+    local was, tint = ns.cfg.questieTint, ns.cfg.tint
+    ns.cfg.questieTint = false
+    check(api.IconTintEnabled() == false, "API: IconTintEnabled follows the option (off)")
+    ns.cfg.questieTint = true
+    check(api.IconTintEnabled() == true, "API: IconTintEnabled follows the option (on)")
+    ns.cfg.tint = { 1, 0, 0 }
+    local r, g, b = api.IconColour()
+    check(r == 1 and g == 0 and b == 0, "API: IconColour follows the tint colour, within 0 to 1")
+    ns.cfg.questieTint, ns.cfg.tint = was, tint
+    local solid, fade = api.IconShape()
+    check(solid > 0 and solid < fade and fade <= 1, "API: IconShape gives the solid and fade heights")
+end
+
 SlashCmdList.FQT("status")
 print("ALL PASSED")

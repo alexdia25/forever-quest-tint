@@ -71,6 +71,16 @@ Nothing to configure: the addon detects these on its own (`/fqt status` shows wh
 
 Using another quest or tracker addon? Open an issue with its name.
 
+## For addon authors
+
+If your addon draws its own quest icons, `ForeverQuestTintAPI` lets them match this addon's tint. Add `ForeverQuestTint` to your `## OptionalDeps`, check that the table exists, and call it when you draw, since the settings can change at any time.
+
+- `version`: `1`. Goes up only for changes that could break a caller.
+- `IsMarked(questID)`: true if the quest gets the tint. Follows the preview setting.
+- `IconTintEnabled()`: true if **Tint the ! and ? map icons** is on.
+- `IconColour()`: `r, g, b` (0 to 1), for a desaturated copy of the icon.
+- `IconShape()`: `solid, fade`. The copy is solid from the bottom up to `solid` of the icon's height, then fades out by `fade`.
+
 ## Game versions
 
 For World of Warcraft: Forever only (interface `16001`). It relies on Blizzard's quest window and quest log art, so it may need updates if that changes.

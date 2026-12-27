@@ -1006,6 +1006,14 @@ local function QuestieTintable(frame)
     return false
 end
 
+-- The icon gradient's colour, also given to other addons (ForeverQuestTintAPI). The vivid tint: the plain one,
+-- desaturated, came out a pale grey-cyan close to the map's own colours.
+function ns.IconColour()
+    local c = VividTint(ns.cfg.tint)
+    return math.min(1, c[1] * QUESTIE_BRIGHTNESS), math.min(1, c[2] * QUESTIE_BRIGHTNESS),
+        math.min(1, c[3] * QUESTIE_BRIGHTNESS)
+end
+
 -- The icon gradient, shared by Questie's icons and the game's map pins: over `tex` (the icon), a desaturated copy of
 -- its art (`file` and the art's texture coordinates l, r, t, b) in the vivid tint, solid over the bottom
 -- QUESTIE_SOLID of the icon at strength `alpha`, fading out by QUESTIE_FADE; drawn on `owner` in `layer`/`sublevel`.
@@ -1041,10 +1049,7 @@ local function ApplyIconGradient(owner, tex, show, file, l, r, t, b, height, alp
         end
         return
     end
-    -- The vivid tint: the plain one, desaturated, came out a pale grey-cyan close to the map's own colours.
-    local c = VividTint(ns.cfg.tint)
-    local cr, cg, cb = math.min(1, c[1] * QUESTIE_BRIGHTNESS), math.min(1, c[2] * QUESTIE_BRIGHTNESS),
-        math.min(1, c[3] * QUESTIE_BRIGHTNESS)
+    local cr, cg, cb = ns.IconColour()
     low:SetRGBA(cr, cg, cb, alpha)
     high:SetRGBA(cr, cg, cb, alpha)
     clear:SetRGBA(cr, cg, cb, 0)
@@ -2511,6 +2516,29 @@ function ns.Reapply()
     CQL:Refresh()
     QueueScan()
 end
+
+-- Public API, for other addons that draw quest icons of their own (first asked for by Forever Zone Map). Everything
+-- reads the current settings, so call it when drawing rather than keeping the results. `version` goes up only if
+-- something here changes in a way that could break a caller.
+ForeverQuestTintAPI = {
+    version = 1,
+    -- Whether a quest gets the tint (not in original Classic); follows the preview setting. Anything but a number: false.
+    IsMarked = function(questID)
+        return type(questID) == "number" and IsMarked(questID)
+    end,
+    -- Whether the "Tint the ! and ? map icons" option is on.
+    IconTintEnabled = function()
+        return ns.cfg.questieTint and true or false
+    end,
+    -- r, g, b (0 to 1) for a desaturated copy of the icon.
+    IconColour = function()
+        return ns.IconColour()
+    end,
+    -- solid, fade: the copy is solid from the bottom to `solid` of the icon's height, fading out by `fade`.
+    IconShape = function()
+        return QUESTIE_SOLID, QUESTIE_FADE
+    end,
+}
 
 local PREVIEW_MODES = { "auto", "on", "off" }
 local PREVIEW_TEXT = {

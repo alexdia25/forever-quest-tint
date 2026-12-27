@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- New public `ForeverQuestTintAPI` for other addons that draw their own quest icons: whether a quest is marked, whether the map icon tint is on, and the gradient's colour and shape. Requested by Ikirou for Forever Zone Map.
+
 ## 0.7.9
 - Beta support for Enhanced Quest Tracker, Forever Quest Pins and Daylight UI. Please report anything that looks off.
 - Works with Enhanced Quest Tracker: non-vanilla quest titles in its tracker get the name marker, and the optional logo beside the title (marked again whenever it redraws). The addon now loads after it.
