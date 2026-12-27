@@ -609,8 +609,8 @@ ns.Reapply()
 local logFlat
 for _, r in ipairs(det.regions) do if r.shown and r.gradient and not r.file and r.layer == "BORDER" then logFlat = r end end
 local lreg = logFlat and logFlat.points[1][2]
-check(logFlat and lreg.points[1][2] == det.Bg and lreg.points[2][1] == "BOTTOMRIGHT" and lreg.points[2][5] == 160,
-    "skin: quest log glow stops at the Rewards panel's top")
+check(logFlat and lreg.points[1][2] == det.Bg and lreg.points[2][1] == "BOTTOMRIGHT" and lreg.points[2][5] == 146,
+    "skin: quest log glow stops on the line above Rewards")
 check(lreg.points[2][4] == -1, "skin: quest log glow's right edge lines up with the Rewards panel's")
 -- The quest log's keeper runs 20 times a second; with nothing changed, the glow is left as it is.
 local keeperFrame
@@ -622,10 +622,15 @@ check(keeperFrame and logFlat.gradient == "untouched" and lreg.points == pointsB
     "skin: an unchanged quest log is not redrawn on every keeper tick")
 -- The Rewards panel moves: the glow's area is re-anchored and (in game) resizes with it, so the glow is redrawn.
 rw.t = 170; lreg.h = lreg.h - 10; keeperFrame:Fire("OnUpdate", 0.06)
-check(lreg.points[2][5] == 170 and logFlat.gradient ~= "untouched", "skin: a change (Rewards panel moved) still redraws")
+check(lreg.points[2][5] == 156 and logFlat.gradient ~= "untouched", "skin: a change (Rewards panel moved) still redraws")
 rw.t = 160; lreg.h = lreg.h + 10; keeperFrame:Fire("OnUpdate", 0.06)
 rw:Hide(); ns.Reapply()
 check(lreg.points[2][4] == -1 and lreg.points[2][5] == 0, "skin: still lined up with the panel when it's hidden, full height")
+rw:Show(); rw.RewardsFrame = new("Frame", rw); rw.RewardsFrame.Label = rw.RewardsFrame:CreateFontString()
+rw.RewardsFrame.Label:Hide(); ns.Reapply()
+check(lreg.points[2][5] == 0, "skin: an empty Rewards panel is ignored")
+rw.RewardsFrame.Label:Show(); ns.Reapply()
+check(lreg.points[2][5] == 146, "skin: a filled Rewards panel stops the glow")
 skinLoaded = false
 
 

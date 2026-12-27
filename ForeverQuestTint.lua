@@ -204,6 +204,10 @@ local function SkinRegion(tex)
         local texTop, texBottom, texRight = tex:GetTop(), tex:GetBottom(), tex:GetRight()
         local rewardsRight = rewards:GetRight()
         local rewardsTop = rewards:IsShown() and rewards:GetTop()
+        -- With no rewards the panel stays shown but empty, its "Rewards" heading hidden: the glow runs past it.
+        local inner = rewards.RewardsFrame
+        local label = type(inner) == "table" and inner.Label
+        if type(label) == "table" and not label:IsShown() then rewardsTop = false end
         if texTop and texBottom and texRight then
             local region = skinRegions[tex]
             if not region then
@@ -211,10 +215,18 @@ local function SkinRegion(tex)
                 skinRegions[tex] = region
             end
             local dx = rewardsRight and rewardsRight < texRight and rewardsRight - texRight or 0
-            -- Run REWARDS_OVERLAP under the panel's top edge (its rim starts below the reported edge), so the
-            -- glow's strongest part reaches the panel instead of ending short of it.
-            if rewardsTop then rewardsTop = rewardsTop - REWARDS_OVERLAP end
-            local dy = rewardsTop and rewardsTop > texBottom and rewardsTop < texTop and rewardsTop - texBottom or 0
+            -- The flat glow goes less far under the panel's top edge than the parchment copy does, ending on
+            -- the divider line above "Rewards".
+            if rewardsTop then rewardsTop = rewardsTop - 14 end
+            -- The parchment has a fixed height, shorter than a long quest's text: run on down to the bottom of the
+            -- details' scroll area, so the glow doesn't stop in the middle of the text. Else (or when the Rewards
+            -- panel shows above it) it ends at the panel's top.
+            local floor = texBottom
+            local scroll = parent.ScrollFrame or parent.ScrollContainer
+            local scrollBottom = type(scroll) == "table" and scroll.GetBottom and scroll:GetBottom()
+            if scrollBottom and scrollBottom < floor and scrollBottom > texBottom - 400 then floor = scrollBottom end
+            local dy = floor - texBottom
+            if rewardsTop and rewardsTop > floor and rewardsTop < texTop then dy = rewardsTop - texBottom end
             if region.fqtAnchor ~= tex or region.fqtX ~= dx or region.fqtY ~= dy then
                 region.fqtAnchor, region.fqtX, region.fqtY = tex, dx, dy
                 region:ClearAllPoints()
